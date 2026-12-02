@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StoFarmApp – Informasi Stok Obat</title>
+<style>
+  :root{
+    --biru:#1769aa;
+    --biru-gelap:#0d47a1;
+    --biru-muda:#eaf4ff;
+    --putih:#fff;
+    --abu:#f5f7fa;
+    --teks:#263238;
+    --muted:#667085;
+    --border:#d9e1ea;
+    --hijau:#198754;
+    --hijau-bg:#e9f7ef;
+    --kuning:#a86b00;
+    --kuning-bg:#fff5d9;
+    --merah:#c62828;
+    --merah-bg:#fdecec;
+    --shadow:0 8px 24px rgba(16,24,40,.08);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Arial,Helvetica,sans-serif;
+    color:var(--teks);
+    background:var(--abu);
+    line-height:1.45;
+  }
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  .app-header{
+    position:sticky;top:0;z-index:20;
+    background:var(--putih);
+    border-bottom:1px solid var(--border);
+    box-shadow:0 2px 10px rgba(0,0,0,.04);
+  }
+  .header-inner{
+    max-width:1200px;margin:auto;padding:16px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:18px;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-icon{
+    width:44px;height:44px;border-radius:12px;background:var(--biru);
+    color:white;display:grid;place-items:center;font-weight:800;font-size:20px;
+  }
+  .brand h1{font-size:20px;margin:0;color:var(--biru-gelap)}
+  .brand p{font-size:12px;color:var(--muted);margin:2px 0 0}
+  .nav{display:flex;gap:8px}
+  .nav button{
+    border:0;background:transparent;color:#475467;padding:10px 13px;border-radius:10px;
+  }
+  .nav button.active,.nav button:hover{background:var(--biru-muda);color:var(--biru-gelap)}
+  main{max-width:1200px;margin:auto;padding:26px 20px 92px}
+  .page{display:none}
+  .page.active{display:block}
+  .hero{
+    background:linear-gradient(135deg,#eaf4ff,#fff);
+    border:1px solid #d7e9fb;border-radius:var(--radius);
+    padding:24px;margin-bottom:22px;
+  }
+  .hero h2{margin:0 0 6px;font-size:25px;color:var(--biru-gelap)}
+  .hero p{margin:0;color:var(--muted)}
+  .cards{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px;
+  }
+  .summary{
+    background:white;border:1px solid var(--border);border-radius:var(--radius);
+    padding:18px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .summary .label{font-size:13px;color:var(--muted)}
+  .summary .value{font-size:30px;font-weight:800;margin-top:5px;color:var(--teks)}
+  .summary .accent{position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--biru)}
+  .summary.available .accent{background:var(--hijau)}
+  .summary.out .accent{background:var(--merah)}
+  .panel{
+    background:white;border:1px solid var(--border);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px;margin-bottom:20px;
+  }
+  .panel-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+  .panel-title h3{margin:0;font-size:18px}
+  .toolbar{
+    display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:16px;
+  }
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:#344054}
+  input,select{
+    width:100%;padding:11px 12px;border:1px solid var(--border);
+    border-radius:10px;background:white;color:var(--teks);outline:none;
+  }
+  input:focus,select:focus{border-color:var(--biru);box-shadow:0 0 0 3px rgba(23,105,170,.12)}
+  .btn{
+    border:1px solid transparent;border-radius:10px;padding:10px 14px;font-weight:700;
+    transition:.15s ease;
+  }
+  .btn-primary{background:var(--biru);color:white}
+  .btn-primary:hover{background:var(--biru-gelap)}
+  .btn-secondary{background:white;color:var(--biru-gelap);border-color:#b9d5ed}
+  .btn-danger{background:#fff;color:var(--merah);border-color:#f1b5b5}
+  .btn-print{background:#344054;color:white}
+  .btn-small{padding:7px 10px;font-size:12px}
+  .table-wrap{overflow:auto}
+  table{width:100%;border-collapse:collapse;min-width:780px}
+  th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #edf0f3;vertical-align:middle}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#667085;background:#f8fafc}
+  td{font-size:14px}
+  .badge{
+    display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;
+    font-size:12px;font-weight:800;white-space:nowrap;
+  }
+  .badge.available{color:var(--hijau);background:var(--hijau-bg)}
+  .badge.low{color:var(--kuning);background:var(--kuning-bg)}
+  .badge.out{color:var(--merah);background:var(--merah-bg)}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .form-full{grid-column:1/-1}
+  .form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+  .hint{font-size:12px;color:var(--muted);margin-top:5px}
+  .message{
+    position:fixed;right:20px;top:78px;z-index:50;min-width:280px;max-width:420px;
+    background:white;border:1px solid var(--border);box-shadow:var(--shadow);
+    border-radius:12px;padding:13px 15px;display:none;font-size:14px;font-weight:700;
+  }
+  .message.show{display:block}
+  .message.success{border-left:5px solid var(--hijau)}
+  .message.error{border-left:5px solid var(--merah)}
+  .message.info{border-left:5px solid var(--biru)}
+  .bottom-nav{display:none}
+  .footer-note{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
+  @media(max-width:800px){
+    .header-inner{padding:13px 14px}
+    .nav{display:none}
+    main{padding:18px 14px 90px}
+    .cards{grid-template-columns:1fr 1fr}
+    .toolbar{grid-template-columns:1fr}
+    .form-grid{grid-template-columns:1fr}
+    .form-full{grid-column:auto}
+    .bottom-nav{
+      display:grid;grid-template-columns:repeat(3,1fr);position:fixed;bottom:0;left:0;right:0;
+      background:white;border-top:1px solid var(--border);z-index:30;padding:7px 8px;
+    }
+    .bottom-nav button{border:0;background:transparent;padding:8px 4px;color:#667085;font-weight:700}
+    .bottom-nav button.active{color:var(--biru-gelap)}
+  }
+  @media(max-width:480px){
+    .cards{grid-template-columns:1fr}
+    .hero h2{font-size:21px}
+    .brand h1{font-size:18px}
+    .brand-icon{width:38px;height:38px}
+  }
+  @media print{
+    body{background:white}
+    .app-header,.hero,.toolbar,.actions,.form-actions,.bottom-nav,.footer-note,.no-print{display:none!important}
+    main{max-width:none;padding:0}
+    .page{display:block!important}
+    .panel{box-shadow:none;border:0;padding:0}
+    .panel-title{margin-bottom:10px}
+    table{min-width:0}
+    th,td{font-size:11px;padding:7px}
+    .print-title{display:block!important}
+  }
+  .print-title{display:none}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">SF</div>
+      <div>
+        <h1>StoFarmApp</h1>
+        <p>Informasi Stok Obat</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="Navigasi utama">
+      <button type="button" data-page="home" class="active">Beranda</button>
+      <button type="button" data-page="add">Tambah</button>
+      <button type="button" data-page="print">Cetak</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="page-home" class="page active">
+    <div class="hero">
+      <h2>Informasi Stok Obat</h2>
+      <p>Kelola dan pantau persediaan obat dengan mudah untuk simulasi pengelolaan apotek.</p>
+    </div>
+
+    <div class="cards" aria-label="Ringkasan stok">
+      <div class="summary">
+        <span class="accent"></span>
+        <div class="label">Total Jenis Obat</div>
+        <div class="value" id="totalObat">0</div>
+      </div>
+      <div class="summary available">
+        <span class="accent"></span>
+        <div class="label">Obat Tersedia</div>
+        <div class="value" id="obatTersedia">0</div>
+      </div>
+      <div class="summary out">
+        <span class="accent"></span>
+        <div class="label">Obat Habis</div>
+        <div class="value" id="obatHabis">0</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <h3>Daftar Informasi Obat</h3>
+        <button class="btn btn-primary no-print" id="btnTambahDariDaftar" type="button">+ Tambah Obat</button>
+      </div>
+
+      <div class="toolbar no-print">
+        <div class="field">
+          <label for="search">Cari obat</label>
+          <input id="search" type="search" placeholder="Cari berdasarkan nama atau jenis/kegunaan...">
+        </div>
+        <div class="field">
+          <label for="filterGolongan">Golongan Obat</label>
+          <select id="filterGolongan">
+            <option value="">Semua Golongan</option>
+            <option>Obat bebas</option>
+            <option>Obat bebas terbatas</option>
+            <option>Obat keras</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterStatus">Status Stok</label>
+          <select id="filterStatus">
+            <option value="">Semua Status</option>
+            <option value="tersedia">Tersedia</option>
+            <option value="menipis">Menipis</option>
+            <option value="habis">Habis</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Nama Obat</th>
+              <th>Jenis/Kegunaan</th>
+              <th>Harga</th>
+              <th>Stok</th>
+              <th>Golongan</th>
+              <th>Status</th>
+              <th class="no-print">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabelObat"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty" hidden>Tidak ada data obat yang sesuai.</div>
+    </div>
+  </section>
+
+  <section id="page-add" class="page">
+    <div class="panel">
+      <div class="panel-title">
+        <h3 id="formTitle">Tambah Data Obat</h3>
+      </div>
+      <form id="formObat" novalidate>
+        <input type="hidden" id="obatId">
+        <div class="form-grid">
+          <div class="field">
+            <label for="nama">Nama obat *</label>
+            <input id="nama" type="text" maxlength="100" required placeholder="Contoh: Paracetamol">
+          </div>
+          <div class="field">
+            <label for="jenis">Jenis atau kegunaan obat *</label>
+            <input id="jenis" type="text" maxlength="100" required placeholder="Contoh: Analgesik/antipiretik">
+          </div>
+          <div class="field">
+            <label for="harga">Harga obat (Rp) *</label>
+            <input id="harga" type="number" min="0" step="1" required placeholder="Contoh: 5000">
+          </div>
+          <div class="field">
+            <label for="stok">Jumlah stok *</label>
+            <input id="stok" type="number" min="0" step="1" required placeholder="Contoh: 20">
+            <div class="hint">0 = habis, 1–5 = menipis, lebih dari 5 = tersedia.</div>
+          </div>
+          <div class="field form-full">
+            <label for="golongan">Golongan obat *</label>
+            <select id="golongan" required>
+              <option value="">Pilih golongan obat</option>
+              <option>Obat bebas</option>
+              <option>Obat bebas terbatas</option>
+              <option>Obat keras</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" id="btnBatal">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSimpan">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="page-print" class="page">
+    <div class="panel">
+      <div class="panel-title">
+        <div>
+          <h3>Cetak Daftar Obat</h3>
+          <div class="hint">Daftar obat akan dicetak sesuai data yang tersimpan saat ini.</div>
+        </div>
+        <button type="button" class="btn btn-print no-print" id="btnCetak">Cetak Daftar Obat</button>
+      </div>
+      <div class="print-title">
+        <h2>StoFarmApp – Informasi Stok Obat</h2>
+        <p>Daftar informasi obat</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Nama Obat</th>
+              <th>Jenis/Kegunaan</th>
+              <th>Harga</th>
+              <th>Stok</th>
+              <th>Golongan</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tabelCetak"></tbody>
+        </table>
+      </div>
+      <div id="emptyPrint" class="empty" hidden>Tidak ada data obat untuk dicetak.</div>
+    </div>
+  </section>
+
+  <div class="footer-note">StoFarmApp • Simulasi pengelolaan informasi persediaan obat untuk mahasiswa D3 Farmasi</div>
+</main>
+
+<nav class="bottom-nav" aria-label="Navigasi bawah">
+  <button type="button" data-page="home" class="active">Beranda</button>
+  <button type="button" data-page="add">Tambah</button>
+  <button type="button" data-page="print">Cetak</button>
+</nav>
+
+<div id="message" class="message" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const STORAGE_KEY = "stofarmapp_obat_v1";
+
+  const dummyData = [
+    {id: 1, nama:"Paracetamol", jenis:"Analgesik dan antipiretik", harga:5000, stok:50, golongan:"Obat bebas"},
+    {id: 2, nama:"Antasida DOEN", jenis:"Antasida", harga:7000, stok:12, golongan:"Obat bebas"},
+    {id: 3, nama:"Oralit", jenis:"Rehidrasi oral", harga:4500, stok:25, golongan:"Obat bebas"},
+    {id: 4, nama:"CTM", jenis:"Antihistamin", harga:3000, stok:5, golongan:"Obat bebas terbatas"},
+    {id: 5, nama:"Dextromethorphan", jenis:"Antitusif", harga:8500, stok:4, golongan:"Obat bebas terbatas"},
+    {id: 6, nama:"Ibuprofen", jenis:"Analgesik dan antiinflamasi", harga:9000, stok:8, golongan:"Obat bebas terbatas"},
+    {id: 7, nama:"Amoxicillin", jenis:"Antibiotik", harga:15000, stok:0, golongan:"Obat keras"},
+    {id: 8, nama:"Metformin", jenis:"Antidiabetes", harga:12000, stok:3, golongan:"Obat keras"},
+    {id: 9, nama:"Amlodipine", jenis:"Antihipertensi", harga:10000, stok:10, golongan:"Obat keras"},
+    {id: 10, nama:"Omeprazole", jenis:"Penekan asam lambung", harga:14000, stok:6, golongan:"Obat keras"}
+  ];
+
+  let obatList = [];
+
+  const $ = id => document.getElementById(id);
+
+  function getStatus(stok){
+    if (stok === 0) return {key:"habis", label:"Habis"};
+    if (stok >= 1 && stok <= 5) return {key:"menipis", label:"Menipis"};
+    return {key:"tersedia", label:"Tersedia"};
+  }
+
+  function formatRupiah(value){
+    return new Intl.NumberFormat("id-ID", {
+      style:"currency", currency:"IDR", maximumFractionDigits:0
+    }).format(value);
+  }
+
+  function escapeHTML(value){
+    return String(value)
+      .replace(/&/g,"&amp;")
+      .replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;")
+      .replace(/'/g,"&#039;");
+  }
+
+  function saveData(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(obatList));
+      return true;
+    }catch(error){
+      showMessage("Data gagal disimpan ke Local Storage.", "error");
+      return false;
+    }
+  }
+
+  function loadData(){
+    try{
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if(stored === null){
+        obatList = dummyData.map(o => ({...o}));
+        saveData();
+      }else{
+        const parsed = JSON.parse(stored);
+        obatList = Array.isArray(parsed) ? parsed : [];
+      }
+    }catch(error){
+      obatList = dummyData.map(o => ({...o}));
+      showMessage("Penyimpanan sebelumnya tidak dapat dibaca. Data contoh dimuat.", "error");
+    }
+  }
+
+  function showMessage(text, type="info"){
+    const el = $("message");
+    el.textContent = text;
+    el.className = "message show " + type;
+    clearTimeout(showMessage.timer);
+    showMessage.timer = setTimeout(() => {
+      el.className = "message";
+    }, 3000);
+  }
+
+  function showPage(page){
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    const target = $("page-" + page);
+    if(target) target.classList.add("active");
+
+    document.querySelectorAll("[data-page]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.page === page);
+    });
+
+    if(page === "home") renderAll();
+    if(page === "print") renderPrintTable();
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  function renderSummary(){
+    const total = obatList.length;
+    const tersedia = obatList.filter(o => getStatus(Number(o.stok)).key === "tersedia").length;
+    const habis = obatList.filter(o => getStatus(Number(o.stok)).key === "habis").length;
+    $("totalObat").textContent = total;
+    $("obatTersedia").textContent = tersedia;
+    $("obatHabis").textContent = habis;
+  }
+
+  function getFilteredData(){
+    const q = $("search").value.trim().toLowerCase();
+    const golongan = $("filterGolongan").value;
+    const status = $("filterStatus").value;
+
+    return obatList.filter(o => {
+      const matchesSearch =
+        !q ||
+        String(o.nama).toLowerCase().includes(q) ||
+        String(o.jenis).toLowerCase().includes(q);
+      const matchesGolongan = !golongan || o.golongan === golongan;
+      const matchesStatus = !status || getStatus(Number(o.stok)).key === status;
+      return matchesSearch && matchesGolongan && matchesStatus;
+    });
+  }
+
+  function rowHTML(o, index, withActions=true){
+    const status = getStatus(Number(o.stok));
+    return `
+      <tr>
+        <td>${index + 1}</td>
+        <td><strong>${escapeHTML(o.nama)}</strong></td>
+        <td>${escapeHTML(o.jenis)}</td>
+        <td>${formatRupiah(Number(o.harga))}</td>
+        <td>${Number(o.stok)}</td>
+        <td>${escapeHTML(o.golongan)}</td>
+        <td><span class="badge ${status.key}">${status.label}</span></td>
+        ${withActions ? `
+        <td class="no-print">
+          <div class="actions">
+            <button type="button" class="btn btn-secondary btn-small" data-action="edit" data-id="${o.id}">Edit</button>
+            <button type="button" class="btn btn-danger btn-small" data-action="delete" data-id="${o.id}">Hapus</button>
+          </div>
+        </td>` : ""}
+      </tr>`;
+  }
+
+  function renderTable(){
+    const data = getFilteredData();
+    const tbody = $("tabelObat");
+    tbody.innerHTML = data.map((o,i) => rowHTML(o,i,true)).join("");
+    $("emptyState").hidden = data.length !== 0;
+  }
+
+  function renderPrintTable(){
+    const tbody = $("tabelCetak");
+    tbody.innerHTML = obatList.map((o,i) => rowHTML(o,i,false)).join("");
+    $("emptyPrint").hidden = obatList.length !== 0;
+  }
+
+  function renderAll(){
+    renderSummary();
+    renderTable();
+  }
+
+  function resetForm(){
+    $("formObat").reset();
+    $("obatId").value = "";
+    $("formTitle").textContent = "Tambah Data Obat";
+    $("btnSimpan").textContent = "Simpan Data";
+  }
+
+  function editObat(id){
+    const obat = obatList.find(o => String(o.id) === String(id));
+    if(!obat){
+      showMessage("Data obat tidak ditemukan.", "error");
+      return;
+    }
+    $("obatId").value = obat.id;
+    $("nama").value = obat.nama;
+    $("jenis").value = obat.jenis;
+    $("harga").value = obat.harga;
+    $("stok").value = obat.stok;
+    $("golongan").value = obat.golongan;
+    $("formTitle").textContent = "Edit Data Obat";
+    $("btnSimpan").textContent = "Simpan Perubahan";
+    showPage("add");
+    $("nama").focus();
+  }
+
+  function deleteObat(id){
+    const obat = obatList.find(o => String(o.id) === String(id));
+    if(!obat){
+      showMessage("Data obat tidak ditemukan.", "error");
+      return;
+    }
+    const yakin = confirm('Hapus data obat "' + obat.nama + '"?');
+    if(!yakin) return;
+
+    obatList = obatList.filter(o => String(o.id) !== String(id));
+    if(saveData()){
+      renderAll();
+      renderPrintTable();
+      showMessage("Data obat berhasil dihapus.", "success");
+    }
+  }
+
+  function validateForm(){
+    const nama = $("nama").value.trim();
+    const jenis = $("jenis").value.trim();
+    const harga = $("harga").value;
+    const stok = $("stok").value;
+    const golongan = $("golongan").value;
+
+    if(!nama) return "Nama obat wajib diisi.";
+    if(!jenis) return "Jenis atau kegunaan obat wajib diisi.";
+    if(harga === "" || !Number.isFinite(Number(harga)) || Number(harga) < 0)
+      return "Harga obat harus berupa angka 0 atau lebih.";
+    if(stok === "" || !Number.isInteger(Number(stok)) || Number(stok) < 0)
+      return "Jumlah stok harus berupa bilangan bulat 0 atau lebih.";
+    if(!golongan) return "Golongan obat wajib dipilih.";
+    return "";
+  }
+
+  $("formObat").addEventListener("submit", function(e){
+    e.preventDefault();
+    const error = validateForm();
+    if(error){
+      showMessage(error, "error");
+      return;
+    }
+
+    const id = $("obatId").value;
+    const data = {
+      nama: $("nama").value.trim(),
+      jenis: $("jenis").value.trim(),
+      harga: Number($("harga").value),
+      stok: Number($("stok").value),
+      golongan: $("golongan").value
+    };
+
+    if(id){
+      const index = obatList.findIndex(o => String(o.id) === String(id));
+      if(index === -1){
+        showMessage("Data obat tidak ditemukan.", "error");
+        return;
+      }
+      obatList[index] = {...obatList[index], ...data};
+      if(saveData()){
+        resetForm();
+        renderAll();
+        renderPrintTable();
+        showMessage("Data obat berhasil diperbarui.", "success");
+        showPage("home");
+      }
+    }else{
+      const maxId = obatList.reduce((max,o) => Math.max(max, Number(o.id) || 0), 0);
+      obatList.push({id:maxId + 1, ...data});
+      if(saveData()){
+        resetForm();
+        renderAll();
+        renderPrintTable();
+        showMessage("Data obat berhasil ditambahkan.", "success");
+        showPage("home");
+      }
+    }
+  });
+
+  document.querySelectorAll("[data-page]").forEach(btn => {
+    btn.addEventListener("click", function(){
+      const page = this.dataset.page;
+      if(page === "add") resetForm();
+      showPage(page);
+    });
+  });
+
+  $("btnTambahDariDaftar").addEventListener("click", () => {
+    resetForm();
+    showPage("add");
+  });
+
+  $("btnBatal").addEventListener("click", () => {
+    resetForm();
+    showPage("home");
+  });
+
+  $("search").addEventListener("input", renderTable);
+  $("filterGolongan").addEventListener("change", renderTable);
+  $("filterStatus").addEventListener("change", renderTable);
+
+  $("tabelObat").addEventListener("click", function(e){
+    const btn = e.target.closest("button[data-action]");
+    if(!btn) return;
+    const id = btn.dataset.id;
+    if(btn.dataset.action === "edit") editObat(id);
+    if(btn.dataset.action === "delete") deleteObat(id);
+  });
+
+  $("btnCetak").addEventListener("click", function(){
+    if(obatList.length === 0){
+      showMessage("Tidak ada data obat untuk dicetak.", "error");
+      return;
+    }
+    window.print();
+  });
+
+  loadData();
+  renderAll();
+  renderPrintTable();
+})();
+</script>
+</body>
+</html>
